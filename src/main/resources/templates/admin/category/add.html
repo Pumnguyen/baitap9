@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+	xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+<meta charset="UTF-8" />
+<title>Category</title>
+<link th:href="@{/css/bootstrap.css}" rel="stylesheet" />
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script>
+$(document).ready(function() {
+    $('#category-form').submit(function(e) {
+        e.preventDefault();
+
+        const isEdit = $('#isEdit').val() === 'true';
+        const categoryId = $('#categoryId').val();
+        const categoryName = $('#categoryName').val();
+        const status = parseInt($('#status').val()) || 1;
+        const iconFile = $('#icon')[0].files[0];
+
+        function callGraphQL(iconFilename) {
+            const query = isEdit
+                ? `mutation($id: ID!, $categoryName: String!, $iconFilename: String, $status: Int){
+                       updateCategory(id:$id, categoryName:$categoryName, iconFilename:$iconFilename, status:$status){
+                           categoryId categoryName icon status
+                       }
+                   }`
+                : `mutation($categoryName: String!, $iconFilename: String, $status: Int){
+                       addCategory(categoryName:$categoryName, iconFilename:$iconFilename, status:$status){
+                           categoryId categoryName icon status
+                       }
+                   }`;
+
+            const variables = isEdit
+                ? { id: categoryId, categoryName, iconFilename, status }
+                : { categoryName, iconFilename, status };
+
+            $.ajax({
+                url: '/graphql',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ query, variables }),
+                success: function(res) {
+                    if (res.errors) alert('GraphQL error: ' + res.errors[0].message);
+                    else {
+                        alert('Lưu thành công!');
+                        window.location.href = '/admin/categories';
+                    }
+                },
+                error: function(xhr) { alert('Lỗi: ' + xhr.statusText); }
+            });
+        }
+
+        if (iconFile) {
+            const formData = new FormData();
+            formData.append("file", iconFile);
+            $.ajax({
+                url: '/api/upload',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(resp) { 
+                    alert(JSON.stringify(resp)); 
+                    callGraphQL(resp.filename); 
+                },
+                error: function() { alert('Upload file thất bại!'); }
+            });
+        } else {
+            callGraphQL(null);
+        }
+    });
+});
+</script>
+
+
+</head>
+<body>
+	<header th:replace="~{admin/fragments/header :: header}"></header>
+	<main layout:fragment="content">
+		<h1>Add/Edit Category</h1>
+		<form id="category-form" enctype="multipart/form-data">
+			<input type="hidden" id="isEdit"
+				th:value="${category != null and category.categoryId != null ? 'true' : 'false'}" />
+			<input type="hidden" id="categoryId"
+				th:value="${category != null ? category.categoryId : ''}" />
+
+			<div class="form-group">
+				<label for="categoryName">Category Name</label> <input type="text"
+					id="categoryName" name="categoryName" class="form-control"
+					th:value="${category != null ? category.categoryName : ''}"
+					required />
+			</div>
+
+			<div class="form-group">
+				<label for="icon">Icon</label> <input type="file" id="icon"
+					name="icon" class="form-control" accept="image/*" /> <small
+					class="form-text text-muted"
+					th:if="${category != null and category.icon != null}">
+					Current icon: <span th:text="${category.icon}"></span>
+				</small>
+			</div>
+
+			<button type="submit" class="btn btn-primary">Save</button>
+			<a th:href="@{/admin/categories}" class="btn btn-secondary">Cancel</a>
+		</form>
+	</main>
+	<footer th:replace="~{admin/fragments/footer :: footer}"></footer>
+</body>
+</html>

@@ -1,0 +1,56 @@
+type Category {
+    categoryId: ID!
+    categoryName: String!
+    icon: String
+    status: Int
+    products: [Product!]!
+}
+
+type Product {
+    productId: ID!
+    productName: String!
+    quantity: Int!
+    unitPrice: Float!
+    imagesFilename: String
+    description: String!
+    discount: Float!
+    createDate: String
+    status: Int!
+    category: Category!
+}
+
+type Query {
+    categories(page: Int, size: Int, name: String): [Category!]!
+    category(id: ID!): Category
+    products(page: Int, size: Int, categoryId: ID): [Product!]!
+    product(id: ID!): Product
+}
+
+type Mutation {
+    addCategory(categoryName: String!, iconFilename: String, status: Int): Category!
+    updateCategory(id: ID!, categoryName: String!, iconFilename: String, status: Int): Category!
+    deleteCategory(id: ID!): Boolean!
+
+    addProduct(
+        productName: String!,
+        quantity: Int!,
+        unitPrice: Float!,
+        description: String!,
+        discount: Float!,
+        status: Int!,
+        categoryId: ID!,
+        imagesFilename: String
+    ): Product!
+    updateProduct(
+        id: ID!,
+        productName: String!,
+        quantity: Int!,
+        unitPrice: Float!,
+        description: String!,
+        discount: Float!,
+        status: Int!,
+        categoryId: ID!,
+        imagesFilename: String
+    ): Product!
+    deleteProduct(id: ID!): Boolean!
+}
